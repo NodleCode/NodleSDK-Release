@@ -1,7 +1,7 @@
 // swift-interface-format-version: 1.0
-// swift-compiler-version: Apple Swift version 6.3.2 effective-5.10 (swiftlang-6.3.2.1.108 clang-2100.1.1.101)
-// swift-module-flags: -target arm64-apple-ios13.0-simulator -enable-objc-interop -enable-library-evolution -swift-version 5 -O -enable-experimental-feature DebugDescriptionMacro -enable-bare-slash-regex -module-name NodleSDK
-// swift-module-flags-ignorable: -no-verify-emitted-module-interface -formal-cxx-interoperability-mode=off -interface-compiler-version 6.3.2
+// swift-compiler-version: Apple Swift version 6.4.2 effective-5.10 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)
+// swift-module-flags: -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -enable-experimental-feature DebugDescriptionMacro -enable-bare-slash-regex -module-name NodleSDK
+// swift-module-flags-ignorable: -no-verify-emitted-module-interface -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.2
 import BackgroundTasks
 import CommonCrypto
 import CoreBluetooth
@@ -15,58 +15,521 @@ import UIKit
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
-@_hasMissingDesignatedInitializers public class NodleDispatcher {
-  public func showConfig() -> Swift.String
-  public func config(path: Swift.String)
-  public func config<T>(key: Swift.String, value: T)
-  public func isStarted() -> Swift.Bool
-  public func isScanning() -> Swift.Bool
-  public func getHeartbeats() -> Swift.Array<(any NodleSDK.NodleHeartbeatRecord)?>?
-  public func getH3() -> (any NodleSDK.H3)?
-  public func stop()
-  public func clear()
-  public func getMetric(which: NodleSDK.SdkMetricType) -> Swift.Int64
-  public func getVersion() -> Swift.String
-  public func getEvents(upstream: @escaping (any NodleSDK.NodleEvent) -> Swift.Void)
-  public func getLocationForMedia()
-  public func getLocationInfo(location: _LocationEssentials.CLLocation)
-  public func start(devKey: Swift.String, tags: Swift.String...)
+public protocol WhisperConnect : AnyObject {
+  var crypto: any NodleSDK::WcCrypto { get }
+  var inboundWrites: _Concurrency::AsyncStream<NodleSDK::CharacteristicWrite> { get }
+  func arm(publicKey: Foundation::Data) async throws
+  func updatePublicKey(_ publicKey: Foundation::Data) throws
+  func connect(peer: NodleSDK::PeerHandle) async throws -> any NodleSDK::GattConnection
+  func disarm()
+}
+public struct SodiumCryptoKitCrypto : NodleSDK::WcCrypto {
+  public init()
+  public func x25519PublicKey(scalar: Foundation::Data) -> Foundation::Data
+  public func x25519(scalar: Foundation::Data, point: Foundation::Data) -> Foundation::Data?
+  public func hkdfSha256(ikm: Foundation::Data, salt: Foundation::Data, info: Foundation::Data, length: Swift::Int) -> Foundation::Data
+  public func blake2b256(_ message: Foundation::Data) -> Foundation::Data
+  public func blake2b256(message: Foundation::Data, key: Foundation::Data, salt: Foundation::Data, personal: Foundation::Data) -> Foundation::Data
+  public func aeadEncrypt(key: Foundation::Data, nonce: Foundation::Data, plaintext: Foundation::Data, aad: Foundation::Data) -> Foundation::Data
+  public func aeadDecrypt(key: Foundation::Data, nonce: Foundation::Data, ciphertext: Foundation::Data, aad: Foundation::Data) -> Foundation::Data?
+}
+public protocol WcCrypto : Swift::Sendable {
+  func x25519PublicKey(scalar: Foundation::Data) -> Foundation::Data
+  func x25519(scalar: Foundation::Data, point: Foundation::Data) -> Foundation::Data?
+  func blake2b256(_ message: Foundation::Data) -> Foundation::Data
+  func blake2b256(message: Foundation::Data, key: Foundation::Data, salt: Foundation::Data, personal: Foundation::Data) -> Foundation::Data
+  func aeadEncrypt(key: Foundation::Data, nonce: Foundation::Data, plaintext: Foundation::Data, aad: Foundation::Data) -> Foundation::Data
+  func aeadDecrypt(key: Foundation::Data, nonce: Foundation::Data, ciphertext: Foundation::Data, aad: Foundation::Data) -> Foundation::Data?
+  func hkdfSha256(ikm: Foundation::Data, salt: Foundation::Data, info: Foundation::Data, length: Swift::Int) -> Foundation::Data
+}
+extension NodleSDK::WcCrypto {
+  public func aeadEncrypt(key: Foundation::Data, nonce: Foundation::Data, plaintext: Foundation::Data) -> Foundation::Data
+  public func aeadDecrypt(key: Foundation::Data, nonce: Foundation::Data, ciphertext: Foundation::Data) -> Foundation::Data?
+}
+public enum WcCryptoConst {
+  public static let x25519Bytes: Swift::Int
+  public static let blake2b256Bytes: Swift::Int
+  public static let blake2bSaltBytes: Swift::Int
+  public static let blake2bPersonalBytes: Swift::Int
+  public static let aeadKeyBytes: Swift::Int
+  public static let aeadNonceBytes: Swift::Int
+  public static let aeadTagBytes: Swift::Int
+}
+public enum ConsentState : Swift::Sendable, Swift::Equatable {
+  case observed
+  case suggested
+  case dismissed
+  case l1Requested
+  case l1Incoming
+  case l1Established
+  case l2Requested
+  case l2Incoming
+  case l2Established
+  case expired
+  case blocked
+  public var terminal: Swift::Bool {
+    get
+  }
+  public static func == (a: NodleSDK::ConsentState, b: NodleSDK::ConsentState) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public enum ConsentEvent : Swift::Sendable, Swift::Equatable, Swift::CaseIterable {
+  case suggestionRanked
+  case dismiss
+  case initiateL1
+  case peerCardArrived
+  case grantL1
+  case initiateL2
+  case peerL2RequestArrived
+  case grantL2
+  case declineL2
+  case peerProfileArrived
+  case requestExpired
+  case block
+  public static func == (a: NodleSDK::ConsentEvent, b: NodleSDK::ConsentEvent) -> Swift::Bool
+  public typealias AllCases = [NodleSDK::ConsentEvent]
+  nonisolated public static var allCases: [NodleSDK::ConsentEvent] {
+    get
+  }
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public func consentTransition(_ state: NodleSDK::ConsentState, _ event: NodleSDK::ConsentEvent) -> NodleSDK::ConsentState?
+public enum DisclosureMode : Swift::Sendable {
+  case classic
+  case streamlined
+  public static let `default`: NodleSDK::DisclosureMode
+  public static func == (a: NodleSDK::DisclosureMode, b: NodleSDK::DisclosureMode) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public struct DisclosurePolicy : Swift::Sendable {
+  public let autoGrantL1: Swift::Bool
+  public let autoGrantL2: Swift::Bool
+  public init(autoGrantL1: Swift::Bool = false, autoGrantL2: Swift::Bool = false)
+}
+public actor DisclosureSession {
+  public var state: NodleSDK::ConsentState {
+    get
+  }
+  public init(k: Foundation::Data, tokens: NodleSDK::TokenPair, crypto: any NodleSDK::WcCrypto, clock: any NodleSDK::WcClock, rng: any NodleSDK::WcRng, store: any NodleSDK::RendezvousStore, ownCard: NodleSDK::L1Card, ownProfile: NodleSDK::L2Profile, policy: NodleSDK::DisclosurePolicy = DisclosurePolicy(), mode: NodleSDK::DisclosureMode = .default, requestTtlMillis: Swift::Int64 = DisclosureSession.defaultRequestTtlMillis, freshnessWindowMillis: Swift::Int64 = DisclosureSession.defaultFreshnessMillis, onEvent: @escaping @Sendable (Swift::String) -> Swift::Void = { _ in })
+  public var peerCard: NodleSDK::L1Card? {
+    get
+  }
+  public var peerProfile: NodleSDK::L2Profile? {
+    get
+  }
+  public func suggest()
+  public func initiateL1() async
+  public func grantL1() async
+  public func dismiss()
+  public func initiateL2() async
+  public func grantL2() async
+  public func declineL2()
+  public func block()
+  public func recvTags() -> [Foundation::Data]
+  public func pollOnce() async throws
+  public func handleMail(_ mail: [Swift::String : [Foundation::Data]]) async
+  public static let defaultRequestTtlMillis: Swift::Int64
+  public static let defaultFreshnessMillis: Swift::Int64
+  public static let pollPadStep: Swift::Int
+  @objc deinit
+  @_semantics("defaultActor") nonisolated final public var unownedExecutor: _Concurrency::UnownedSerialExecutor {
+    get
+  }
+}
+public enum EnvelopeType : Swift::UInt8, Swift::Sendable {
+  case l1Card
+  case l2Request
+  case l2Profile
+  public init?(rawValue: Swift::UInt8)
+  public typealias RawValue = Swift::UInt8
+  public var rawValue: Swift::UInt8 {
+    get
+  }
+}
+public struct OpenedEnvelope : Swift::Sendable {
+  public let type: NodleSDK::EnvelopeType
+  public let tsMillis: Swift::Int64
+  public let body: Foundation::Data
+  public let nonce: Foundation::Data
+}
+public enum Envelope {
+  public static let paddedPlaintextBytes: Swift::Int
+  public static let envelopeBytes: Swift::Int
+  public static let maxBodyBytes: Swift::Int
+  public static func seal(crypto: any NodleSDK::WcCrypto, ck: Foundation::Data, nonce: Foundation::Data, type: NodleSDK::EnvelopeType, tsMillis: Swift::Int64, body: Foundation::Data) -> Foundation::Data
+  public static func open(crypto: any NodleSDK::WcCrypto, ck: Foundation::Data, envelope: Foundation::Data) -> NodleSDK::OpenedEnvelope?
+}
+public struct HttpRendezvousStore : NodleSDK::RendezvousStore {
+  public enum HttpError : Swift::Error {
+    case badUrl, unexpectedStatus(Swift::Int)
+  }
+  public init(baseUrl: Swift::String, timeoutMillis: Swift::Int = 10_000, session: Foundation::URLSession = .shared)
+  public func put(slot: Foundation::Data, envelope: Foundation::Data) async throws -> NodleSDK::PutOutcome
+  public func poll(slots: [Foundation::Data]) async throws -> [Swift::String : [Foundation::Data]]
+}
+public struct PollSchedule : Swift::Sendable {
+  public let fastInitialMillis: Swift::Int64
+  public let fastCapMillis: Swift::Int64
+  public let slowInitialMillis: Swift::Int64
+  public let slowCapMillis: Swift::Int64
+  public init(fastInitialMillis: Swift::Int64 = 15_000, fastCapMillis: Swift::Int64 = 30 * 60_000, slowInitialMillis: Swift::Int64 = 2 * 60_000, slowCapMillis: Swift::Int64 = 2 * 60 * 60_000)
+  public func initialFor(_ state: NodleSDK::ConsentState) -> Swift::Int64
+  public func next(_ state: NodleSDK::ConsentState, previousMillis: Swift::Int64, hadActivity: Swift::Bool) -> Swift::Int64
+}
+public struct L1Card : Swift::Codable, Swift::Sendable, Swift::Equatable {
+  public let handle: Swift::String
+  public let tagline: Swift::String
+  public let interestTags: [Swift::String]
+  public let language: Swift::String
+  public init(handle: Swift::String, tagline: Swift::String = "", interestTags: [Swift::String] = [], language: Swift::String = "en")
+  public init(from decoder: any Swift::Decoder) throws
+  public static func == (a: NodleSDK::L1Card, b: NodleSDK::L1Card) -> Swift::Bool
+  public func encode(to encoder: any Swift::Encoder) throws
+}
+public struct L2Profile : Swift::Codable, Swift::Sendable, Swift::Equatable {
+  public let wallet: Swift::String
+  public let aboutMe: Swift::String
+  public let interests: Swift::String
+  public let links: [Swift::String]
+  public init(wallet: Swift::String, aboutMe: Swift::String = "", interests: Swift::String = "", links: [Swift::String] = [])
+  public init(from decoder: any Swift::Decoder) throws
+  public static func == (a: NodleSDK::L2Profile, b: NodleSDK::L2Profile) -> Swift::Bool
+  public func encode(to encoder: any Swift::Encoder) throws
+}
+public enum WireJson {
+  public static func encode(_ value: some Encodable) -> Foundation::Data
+  public static func decode<T>(_ type: T.Type, from data: Foundation::Data) -> T? where T : Swift::Decodable
+}
+public struct RendezvousKeySchedule : Swift::Sendable {
+  public init(crypto: any NodleSDK::WcCrypto)
+  public func channelKey(_ k: Foundation::Data) -> Foundation::Data
+  public func rendezvousSalt(_ k: Foundation::Data) -> Foundation::Data
+  public func slotSend(tokens: NodleSDK::TokenPair, saltRdv: Foundation::Data, tau: Swift::Int64) -> Foundation::Data
+  public func slotRecv(tokens: NodleSDK::TokenPair, saltRdv: Foundation::Data, tau: Swift::Int64) -> Foundation::Data
+  public static let slotBytes: Swift::Int
+  public static let saltBytes: Swift::Int
+  public static let tauStepMillis: Swift::Int64
+  public static func tauAt(_ nowMillis: Swift::Int64) -> Swift::Int64
+}
+public enum PutOutcome : Swift::Sendable, Swift::Equatable {
+  case accepted
+  case rejectedSize
+  case rejectedQuota
+  case rejectedRate
+  public static func == (a: NodleSDK::PutOutcome, b: NodleSDK::PutOutcome) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public protocol RendezvousStore : Swift::Sendable {
+  func put(slot: Foundation::Data, envelope: Foundation::Data) async throws -> NodleSDK::PutOutcome
+  func poll(slots: [Foundation::Data]) async throws -> [Swift::String : [Foundation::Data]]
+}
+public actor InMemorySlotStore : NodleSDK::RendezvousStore {
+  public init(clock: any NodleSDK::WcClock, ttlMillis: Swift::Int64 = InMemorySlotStore.defaultTtlMillis, maxEnvelopesPerSlot: Swift::Int = InMemorySlotStore.defaultSlotQuota)
+  public func put(slot: Foundation::Data, envelope: Foundation::Data) -> NodleSDK::PutOutcome
+  public func poll(slots requested: [Foundation::Data]) -> [Swift::String : [Foundation::Data]]
+  public static let defaultTtlMillis: Swift::Int64
+  public static let defaultSlotQuota: Swift::Int
+  @objc deinit
+  @_semantics("defaultActor") nonisolated final public var unownedExecutor: _Concurrency::UnownedSerialExecutor {
+    get
+  }
+}
+public struct PollRequest : Swift::Codable, Swift::Sendable {
+  public let tags: [Swift::String]
+  public init(tags: [Swift::String])
+  public func encode(to encoder: any Swift::Encoder) throws
+  public init(from decoder: any Swift::Decoder) throws
+}
+public struct PollResponse : Swift::Codable, Swift::Sendable {
+  public let mail: [Swift::String : [Swift::String]]
+  public init(mail: [Swift::String : [Swift::String]])
+  public func encode(to encoder: any Swift::Encoder) throws
+  public init(from decoder: any Swift::Decoder) throws
+}
+public enum ElectionEvent {
+  case peerSightedStandard(NodleSDK::PeerHandle)
+  case peerSightedOverflow(NodleSDK::PeerHandle)
+  case inboundConnection(NodleSDK::PeerHandle)
+  case backoffElapsed(NodleSDK::PeerHandle)
+  case exchangeDone(NodleSDK::PeerHandle, pet: Foundation::Data)
+  case exchangeFailed(NodleSDK::PeerHandle)
+  public var peer: NodleSDK::PeerHandle {
+    get
+  }
+}
+public enum ElectionEffect : Swift::Equatable {
+  case initiateNow(NodleSDK::PeerHandle)
+  case armBackoff(NodleSDK::PeerHandle, delayMillis: Swift::Int64)
+  case cancelPending(NodleSDK::PeerHandle)
+  case dropRedundant(pet: Foundation::Data)
+  public static func == (a: NodleSDK::ElectionEffect, b: NodleSDK::ElectionEffect) -> Swift::Bool
+}
+final public class ElectionMachine {
+  public init(rng: any NodleSDK::WcRng, backoffMaxMillis: Swift::Int64 = ElectionMachine.defaultBackoffMaxMillis)
+  final public func onEvent(_ event: NodleSDK::ElectionEvent) -> [NodleSDK::ElectionEffect]
+  final public func alreadyCompleted(pet: Foundation::Data) -> Swift::Bool
+  public static let defaultBackoffMaxMillis: Swift::Int64
   @objc deinit
 }
-@_hasMissingDesignatedInitializers public class NodleHeartbeatScanRecord : NodleSDK.NodleHeartbeatRecord, Swift.CustomStringConvertible {
-  public var id: Swift.Int64?
-  public var timestamp: Swift.UInt64?
-  public var timezone: Swift.Int?
-  public var locationH3: Swift.String?
-  public var geoHash: Swift.String?
-  public var isBlePermissionsGranted: Swift.Bool?
-  public var isLocPermissionsGranted: Swift.Bool?
-  public var isWifiEnabled: Swift.Bool?
-  public var isCellEnabled: Swift.Bool?
-  public var isBluetoothEnabled: Swift.Bool?
-  public var sdkVersion: Swift.String?
-  public var configVersion: Swift.String?
-  public var os: Swift.String?
-  public var phone: Swift.String?
-  public var release: Swift.String?
-  public var api: Swift.String?
-  public var hardware: Swift.String?
-  public var appName: Swift.String?
-  public var battery: Swift.Int?
-  public var charging: Swift.Bool?
-  public var appInForeground: Swift.Bool?
-  public var phoneStorageTotal: Swift.String?
-  public var phoneStorageAvailable: Swift.String?
-  public var sdkStorage: Swift.String?
-  public var httpIn: Swift.String?
-  public var httpOut: Swift.String?
-  public var bundleRxCount: Swift.Int?
-  public var bundleTxCount: Swift.Int?
-  public var bleScanSuccess: Swift.Int?
-  public var bleScanFailed: Swift.Int?
-  public var blePayloadCount: Swift.Int?
-  public var buildType: Swift.String?
-  public var description: Swift.String {
+public struct Encounter : Swift::Sendable {
+  public init(crypto: any NodleSDK::WcCrypto)
+  public func sharedSecret(dOwn: Foundation::Data, qPeer: Foundation::Data) -> Foundation::Data?
+  public func pet(k: Foundation::Data, q: Foundation::Data) -> Foundation::Data
+  public func tokens(k: Foundation::Data, qOwn: Foundation::Data, qPeer: Foundation::Data) -> NodleSDK::TokenPair
+}
+public struct TokenPair : Swift::Sendable, Swift::Equatable {
+  public let tell: Foundation::Data
+  public let hear: Foundation::Data
+  public init(tell: Foundation::Data, hear: Foundation::Data)
+  public static func == (a: NodleSDK::TokenPair, b: NodleSDK::TokenPair) -> Swift::Bool
+}
+public struct EncounterRecord : Swift::Sendable {
+  public let k: Foundation::Data
+  public let tokens: NodleSDK::TokenPair
+  public let qSelf: Foundation::Data
+  public let qPeer: Foundation::Data
+  public let atMillis: Swift::Int64
+  public init(k: Foundation::Data, tokens: NodleSDK::TokenPair, qSelf: Foundation::Data, qPeer: Foundation::Data, atMillis: Swift::Int64)
+}
+public enum EncounterOutcome : Swift::Sendable {
+  case success(NodleSDK::EncounterRecord)
+  case rejectedLowOrder
+  case failed(NodleSDK::GattError)
+}
+public struct EncounterRunner : Swift::Sendable {
+  public init(ownKeypair: NodleSDK::TidKeypair, clock: any NodleSDK::WcClock, crypto: any NodleSDK::WcCrypto)
+  public func initiate(conn: any NodleSDK::GattConnection) async -> NodleSDK::EncounterOutcome
+  public func onPeerKeyWritten(_ peerQ: Foundation::Data) -> NodleSDK::EncounterOutcome
+}
+final public class PetSightingLedger {
+  public init(idleGapMillis: Swift::Int64)
+  final public func observe(pet: Foundation::Data, atMillis: Swift::Int64)
+  final public func dwellMillis(pet: Foundation::Data) -> Swift::Int64
+  final public func recurrence(pet: Foundation::Data) -> Swift::Int
+  @objc deinit
+}
+public struct Tid : Swift::Sendable {
+  public init(crypto: any NodleSDK::WcCrypto)
+  public func keypairAt(seedS: Foundation::Data, nowMillis: Swift::Int64, tRefMillis: Swift::Int64 = 0) -> NodleSDK::TidKeypair
+  public func keypairForEpoch(seedS: Foundation::Data, epoch: Swift::Int64) -> NodleSDK::TidKeypair
+  public func privateScalar(seedS: Foundation::Data, epoch: Swift::Int64) -> Foundation::Data
+  public static let seedBytes: Swift::Int
+  public static let tStepMillis: Swift::Int64
+  public static let personal: Foundation::Data
+  public static func epochIndex(nowMillis: Swift::Int64, tRefMillis: Swift::Int64 = 0) -> Swift::Int64
+  public static func saltOf(epoch: Swift::Int64) -> Foundation::Data
+}
+public struct TidKeypair : Swift::Sendable, Swift::Equatable {
+  public let epoch: Swift::Int64
+  public let privateScalar: Foundation::Data
+  public let publicKey: Foundation::Data
+  public init(epoch: Swift::Int64, privateScalar: Foundation::Data, publicKey: Foundation::Data)
+  public static func == (a: NodleSDK::TidKeypair, b: NodleSDK::TidKeypair) -> Swift::Bool
+}
+public enum WcProtocol {
+  public static let serviceUuid: NodleSDK::Uuid
+  public static let qCharacteristic: NodleSDK::Uuid
+  public static let preferredMtu: Swift::Int
+  public static let qBytes: Swift::Int
+}
+public protocol Central : Swift::Sendable {
+  func scan(filter: NodleSDK::ScanFilter) -> _Concurrency::AsyncStream<NodleSDK::WcScanResult>
+  func connect(peer: NodleSDK::PeerHandle) async throws -> any NodleSDK::GattConnection
+}
+public protocol Peripheral : Swift::Sendable {
+  func startAdvertising(config: NodleSDK::AdvertiseConfig) async throws
+  func stopAdvertising()
+  func setReadableValue(service: NodleSDK::Uuid, characteristic: NodleSDK::Uuid, value: Foundation::Data)
+  var inboundWrites: _Concurrency::AsyncStream<NodleSDK::CharacteristicWrite> { get }
+}
+public protocol BleStack : NodleSDK::Central, NodleSDK::Peripheral {
+}
+public protocol GattConnection : Swift::Sendable {
+  var state: NodleSDK::ConnectionState { get async }
+  func requestMtu(_ size: Swift::Int) async throws -> Swift::Int
+  func discover() async throws -> [NodleSDK::Uuid]
+  func read(service: NodleSDK::Uuid, characteristic: NodleSDK::Uuid) async throws -> Foundation::Data
+  func write(service: NodleSDK::Uuid, characteristic: NodleSDK::Uuid, value: Foundation::Data) async throws
+  func readRssi() async throws -> Swift::Int
+  func disconnect() async
+}
+public struct Uuid : Swift::Hashable, Swift::Sendable, Swift::CustomStringConvertible {
+  public let value: Swift::String
+  public init(_ value: Swift::String)
+  public var description: Swift::String {
+    get
+  }
+  public static func == (a: NodleSDK::Uuid, b: NodleSDK::Uuid) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public struct PeerHandle : Swift::Hashable, Swift::Sendable {
+  public let id: Swift::String
+  public init(_ id: Swift::String)
+  public static func == (a: NodleSDK::PeerHandle, b: NodleSDK::PeerHandle) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public struct WcScanResult : Swift::Sendable {
+  public let peer: NodleSDK::PeerHandle
+  public let rssi: Swift::Int
+  public let serviceUuids: [NodleSDK::Uuid]
+  public let overflowServiceUuids: [NodleSDK::Uuid]
+  public let observedAtMillis: Swift::Int64
+  public init(peer: NodleSDK::PeerHandle, rssi: Swift::Int, serviceUuids: [NodleSDK::Uuid], overflowServiceUuids: [NodleSDK::Uuid] = [], observedAtMillis: Swift::Int64)
+}
+public struct AdvertiseConfig : Swift::Sendable {
+  public let serviceUuid: NodleSDK::Uuid
+  public let connectable: Swift::Bool
+  public init(serviceUuid: NodleSDK::Uuid, connectable: Swift::Bool = true)
+}
+public struct ScanFilter : Swift::Sendable {
+  public let serviceUuid: NodleSDK::Uuid
+  public init(serviceUuid: NodleSDK::Uuid)
+}
+public struct CharacteristicWrite : Swift::Hashable, Swift::Sendable {
+  public let peer: NodleSDK::PeerHandle
+  public let service: NodleSDK::Uuid
+  public let characteristic: NodleSDK::Uuid
+  public let value: Foundation::Data
+  public init(peer: NodleSDK::PeerHandle, service: NodleSDK::Uuid, characteristic: NodleSDK::Uuid, value: Foundation::Data)
+  public static func == (a: NodleSDK::CharacteristicWrite, b: NodleSDK::CharacteristicWrite) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public enum GattError : Swift::Error, Swift::Equatable, Swift::Sendable, Swift::CustomStringConvertible {
+  case timeout
+  case disconnected
+  case peerGone
+  case failed(Swift::String)
+  public var description: Swift::String {
+    get
+  }
+  public static func == (a: NodleSDK::GattError, b: NodleSDK::GattError) -> Swift::Bool
+}
+extension Swift::Error {
+  public func asGattError() -> NodleSDK::GattError
+}
+public enum ConnectionState : Swift::Equatable, Swift::Sendable {
+  case idle
+  case connecting
+  case connected
+  case disconnected
+  case error(NodleSDK::GattError)
+  public static func == (a: NodleSDK::ConnectionState, b: NodleSDK::ConnectionState) -> Swift::Bool
+}
+public protocol WcClock : Swift::Sendable {
+  func nowMillis() -> Swift::Int64
+}
+public protocol WcRng : Swift::Sendable {
+  func nextLong() -> Swift::Int64
+  func nextDouble() -> Swift::Double
+  func nextLong(bound: Swift::Int64) -> Swift::Int64
+}
+public struct SystemClock : NodleSDK::WcClock {
+  public init()
+  public func nowMillis() -> Swift::Int64
+}
+final public class ManualClock : NodleSDK::WcClock, @unchecked Swift::Sendable {
+  public init(_ millis: Swift::Int64)
+  final public func nowMillis() -> Swift::Int64
+  final public func set(_ millis: Swift::Int64)
+  final public func advance(_ deltaMillis: Swift::Int64)
+  @objc deinit
+}
+public struct SecureRng : NodleSDK::WcRng {
+  public init()
+  public func nextLong() -> Swift::Int64
+  public func nextDouble() -> Swift::Double
+  public func nextLong(bound: Swift::Int64) -> Swift::Int64
+}
+final public class SeededRng : NodleSDK::WcRng, @unchecked Swift::Sendable {
+  public init(seed: Swift::UInt64)
+  final public func nextLong() -> Swift::Int64
+  final public func nextDouble() -> Swift::Double
+  final public func nextLong(bound: Swift::Int64) -> Swift::Int64
+  @objc deinit
+}
+extension Foundation::Data {
+  public func toHex() -> Swift::String
+}
+extension Swift::String {
+  public func hexToData() -> Foundation::Data?
+  public func hexBytes() -> Foundation::Data
+}
+@_hasMissingDesignatedInitializers public class NodleDispatcher {
+  public func showConfig() -> Swift::String
+  public func config(path: Swift::String)
+  public func config<T>(key: Swift::String, value: T)
+  @discardableResult
+  public func setAuthTokenProvider(_ provider: ((@escaping (Swift::String) -> Swift::Void) -> Swift::Void)?) -> Swift::Bool
+  public func isStarted() -> Swift::Bool
+  public func isScanning() -> Swift::Bool
+  public func getHeartbeats() -> Swift::Array<(any NodleSDK::NodleHeartbeatRecord)?>?
+  public func getH3() -> (any NodleSDK::H3)?
+  public func getWhisperConnect() -> (any NodleSDK::WhisperConnect)?
+  public func stop()
+  public func clear()
+  public func getMetric(which: NodleSDK::SdkMetricType) -> Swift::Int64
+  public func getVersion() -> Swift::String
+  public func getEvents(upstream: @escaping (any NodleSDK::NodleEvent) -> Swift::Void)
+  public func getLocationForMedia()
+  public func getLocationInfo(location: _LocationEssentials::CLLocation)
+  public func start(devKey: Swift::String, tags: Swift::String...)
+  @objc deinit
+}
+@_hasMissingDesignatedInitializers public class NodleHeartbeatScanRecord : NodleSDK::NodleHeartbeatRecord, Swift::CustomStringConvertible {
+  public var id: Swift::Int64?
+  public var timestamp: Swift::UInt64?
+  public var timezone: Swift::Int?
+  public var locationH3: Swift::String?
+  public var geoHash: Swift::String?
+  public var isBlePermissionsGranted: Swift::Bool?
+  public var isLocPermissionsGranted: Swift::Bool?
+  public var isWifiEnabled: Swift::Bool?
+  public var isCellEnabled: Swift::Bool?
+  public var isBluetoothEnabled: Swift::Bool?
+  public var sdkVersion: Swift::String?
+  public var configVersion: Swift::String?
+  public var os: Swift::String?
+  public var phone: Swift::String?
+  public var release: Swift::String?
+  public var api: Swift::String?
+  public var hardware: Swift::String?
+  public var appName: Swift::String?
+  public var battery: Swift::Int?
+  public var charging: Swift::Bool?
+  public var appInForeground: Swift::Bool?
+  public var phoneStorageTotal: Swift::String?
+  public var phoneStorageAvailable: Swift::String?
+  public var sdkStorage: Swift::String?
+  public var httpIn: Swift::String?
+  public var httpOut: Swift::String?
+  public var bundleRxCount: Swift::Int?
+  public var bundleTxCount: Swift::Int?
+  public var bleScanSuccess: Swift::Int?
+  public var bleScanFailed: Swift::Int?
+  public var blePayloadCount: Swift::Int?
+  public var buildType: Swift::String?
+  public var description: Swift::String {
     get
   }
   @objc deinit
@@ -78,154 +541,154 @@ import _SwiftConcurrencyShims
   @objc deinit
 }
 @_hasMissingDesignatedInitializers public class NodleBluetoothEvent {
-  public var type: NodleSDK.NodleEventType
+  public var type: NodleSDK::NodleEventType
   @objc deinit
 }
 @_hasMissingDesignatedInitializers public class NodleBeaconRecord {
-  public var type: NodleSDK.NodleEventType
-  public var identifier: Swift.String
-  public var major: Foundation.NSNumber
-  public var minor: Foundation.NSNumber
-  public var proximity: Swift.Int
-  public var accuracy: Swift.Double
-  public var rssi: Swift.Int
-  public var timestamp: Foundation.Date
+  public var type: NodleSDK::NodleEventType
+  public var identifier: Swift::String
+  public var major: Foundation::NSNumber
+  public var minor: Foundation::NSNumber
+  public var proximity: Swift::Int
+  public var accuracy: Swift::Double
+  public var rssi: Swift::Int
+  public var timestamp: Foundation::Date
   @objc deinit
 }
-public let HTTP_OK: Swift.Int
-public let HTTP_ACCEPTED: Swift.Int
-public let HTTP_BAD_REQUEST: Swift.Int
-public let HTTP_UNAUTHORIZED: Swift.Int
+public let HTTP_OK: Swift::Int
+public let HTTP_ACCEPTED: Swift::Int
+public let HTTP_BAD_REQUEST: Swift::Int
+public let HTTP_UNAUTHORIZED: Swift::Int
 @_hasMissingDesignatedInitializers public class WGS84Point {
   @objc deinit
 }
 public class BoundingBox {
-  public init(southLatitude: Swift.Double, northLatitude: Swift.Double, westLongitude: Swift.Double, eastLongitude: Swift.Double)
+  public init(southLatitude: Swift::Double, northLatitude: Swift::Double, westLongitude: Swift::Double, eastLongitude: Swift::Double)
   @objc deinit
 }
 infix operator >>> : BitwiseShiftPrecedence
 @_hasMissingDesignatedInitializers public class NodleBluetoothRecord {
-  public var type: NodleSDK.NodleEventType
-  public var device: Swift.String
-  public var rssi: Swift.Int
-  public var bytes: [Swift.UInt8]?
-  public var manufacturerSpecificData: [Swift.Int : [Swift.UInt8]]?
-  public var serviceUuids: Swift.Array<CoreBluetooth.CBUUID>?
+  public var type: NodleSDK::NodleEventType
+  public var device: Swift::String
+  public var rssi: Swift::Int
+  public var bytes: [Swift::UInt8]?
+  public var manufacturerSpecificData: [Swift::Int : [Swift::UInt8]]?
+  public var serviceUuids: Swift::Array<CoreBluetooth::CBUUID>?
   @objc deinit
 }
 public protocol NodleEvent {
-  var type: NodleSDK.NodleEventType { get }
+  var type: NodleSDK::NodleEventType { get }
 }
 public protocol NodleHeartbeatRecord {
-  var id: Swift.Int64? { get }
-  var timestamp: Swift.UInt64? { get }
-  var timezone: Swift.Int? { get }
-  var locationH3: Swift.String? { get }
-  var geoHash: Swift.String? { get }
-  var isBlePermissionsGranted: Swift.Bool? { get }
-  var isLocPermissionsGranted: Swift.Bool? { get }
-  var isWifiEnabled: Swift.Bool? { get }
-  var isCellEnabled: Swift.Bool? { get }
-  var isBluetoothEnabled: Swift.Bool? { get }
-  var sdkVersion: Swift.String? { get }
-  var configVersion: Swift.String? { get }
-  var os: Swift.String? { get }
-  var phone: Swift.String? { get }
-  var release: Swift.String? { get }
-  var api: Swift.String? { get }
-  var hardware: Swift.String? { get }
-  var appName: Swift.String? { get }
-  var battery: Swift.Int? { get }
-  var charging: Swift.Bool? { get }
-  var appInForeground: Swift.Bool? { get }
-  var phoneStorageTotal: Swift.String? { get }
-  var phoneStorageAvailable: Swift.String? { get }
-  var sdkStorage: Swift.String? { get }
-  var httpIn: Swift.String? { get }
-  var httpOut: Swift.String? { get }
-  var bundleRxCount: Swift.Int? { get }
-  var bundleTxCount: Swift.Int? { get }
-  var bleScanSuccess: Swift.Int? { get }
-  var bleScanFailed: Swift.Int? { get }
-  var blePayloadCount: Swift.Int? { get }
-  var buildType: Swift.String? { get }
+  var id: Swift::Int64? { get }
+  var timestamp: Swift::UInt64? { get }
+  var timezone: Swift::Int? { get }
+  var locationH3: Swift::String? { get }
+  var geoHash: Swift::String? { get }
+  var isBlePermissionsGranted: Swift::Bool? { get }
+  var isLocPermissionsGranted: Swift::Bool? { get }
+  var isWifiEnabled: Swift::Bool? { get }
+  var isCellEnabled: Swift::Bool? { get }
+  var isBluetoothEnabled: Swift::Bool? { get }
+  var sdkVersion: Swift::String? { get }
+  var configVersion: Swift::String? { get }
+  var os: Swift::String? { get }
+  var phone: Swift::String? { get }
+  var release: Swift::String? { get }
+  var api: Swift::String? { get }
+  var hardware: Swift::String? { get }
+  var appName: Swift::String? { get }
+  var battery: Swift::Int? { get }
+  var charging: Swift::Bool? { get }
+  var appInForeground: Swift::Bool? { get }
+  var phoneStorageTotal: Swift::String? { get }
+  var phoneStorageAvailable: Swift::String? { get }
+  var sdkStorage: Swift::String? { get }
+  var httpIn: Swift::String? { get }
+  var httpOut: Swift::String? { get }
+  var bundleRxCount: Swift::Int? { get }
+  var bundleTxCount: Swift::Int? { get }
+  var bleScanSuccess: Swift::Int? { get }
+  var bleScanFailed: Swift::Int? { get }
+  var blePayloadCount: Swift::Int? { get }
+  var buildType: Swift::String? { get }
 }
-public typealias NodleLat = Swift.Double
-public typealias NodleLng = Swift.Double
+public typealias NodleLat = Swift::Double
+public typealias NodleLng = Swift::Double
 public enum H3AreaUnit {
   case KM2
   case M2
-  public static func == (a: NodleSDK.H3AreaUnit, b: NodleSDK.H3AreaUnit) -> Swift.Bool
-  public func hash(into hasher: inout Swift.Hasher)
-  public var hashValue: Swift.Int {
+  public static func == (a: NodleSDK::H3AreaUnit, b: NodleSDK::H3AreaUnit) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
     get
   }
 }
 public enum H3LengthUnit {
   case KM
   case M
-  public static func == (a: NodleSDK.H3LengthUnit, b: NodleSDK.H3LengthUnit) -> Swift.Bool
-  public func hash(into hasher: inout Swift.Hasher)
-  public var hashValue: Swift.Int {
+  public static func == (a: NodleSDK::H3LengthUnit, b: NodleSDK::H3LengthUnit) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
     get
   }
 }
 public protocol H3 {
-  func h3IsValid(h3: Swift.Int64) -> Swift.Bool
-  func h3IsValid(h3Address: Swift.String) -> Swift.Bool
-  func h3GetBaseCell(h3: Swift.Int64) -> Swift.Int
-  func h3GetBaseCell(h3Address: Swift.String) -> Swift.Int
-  func h3IsPentagon(h3: Swift.Int64) -> Swift.Bool
-  func h3IsPentagon(h3Address: Swift.String) -> Swift.Bool
-  func geoToH3(lat: Swift.Double, lng: Swift.Double, res: Swift.Int) -> Swift.Int64
-  func geoToH3Address(lat: Swift.Double, lng: Swift.Double, res: Swift.Int) -> Swift.String
-  func h3ToGeo(h3: Swift.Int64) -> (NodleSDK.NodleLat, NodleSDK.NodleLng)
-  func h3ToGeo(h3Address: Swift.String) -> (NodleSDK.NodleLat, NodleSDK.NodleLng)
-  func h3ToGeoBoundary(h3: Swift.Int64) -> Swift.Array<(NodleSDK.NodleLat, NodleSDK.NodleLng)>
-  func h3ToGeoBoundary(h3Address: Swift.String) -> Swift.Array<(NodleSDK.NodleLat, NodleSDK.NodleLng)>
-  func kRing(h3Address: Swift.String, k: Swift.Int) -> Swift.Array<Swift.String?>?
-  func kRing(h3Index: Swift.Int64, k: Swift.Int) -> Swift.Array<Swift.Int64>
-  func h3Distance(a: Swift.String, b: Swift.String) -> Swift.Int
-  func h3Distance(a: Swift.Int64, b: Swift.Int64) -> Swift.Int
-  func h3Line(startAddress: Swift.String, endAddress: Swift.String) -> Swift.Array<Swift.String?>?
-  func h3Line(start: Swift.Int64, end: Swift.Int64) -> Swift.Array<Swift.Int64>
-  func h3GetResolution(h3Address: Swift.String) -> Swift.Int
-  func h3GetResolution(h3: Swift.Int64) -> Swift.Int
-  func h3ToString(index: Swift.Int64) -> Swift.String?
-  func stringToH3(h3Address: Swift.String) -> Swift.Int64
-  func numHexagons(res: Swift.Int) -> Swift.Int64
+  func h3IsValid(h3: Swift::Int64) -> Swift::Bool
+  func h3IsValid(h3Address: Swift::String) -> Swift::Bool
+  func h3GetBaseCell(h3: Swift::Int64) -> Swift::Int
+  func h3GetBaseCell(h3Address: Swift::String) -> Swift::Int
+  func h3IsPentagon(h3: Swift::Int64) -> Swift::Bool
+  func h3IsPentagon(h3Address: Swift::String) -> Swift::Bool
+  func geoToH3(lat: Swift::Double, lng: Swift::Double, res: Swift::Int) -> Swift::Int64
+  func geoToH3Address(lat: Swift::Double, lng: Swift::Double, res: Swift::Int) -> Swift::String
+  func h3ToGeo(h3: Swift::Int64) -> (NodleSDK::NodleLat, NodleSDK::NodleLng)
+  func h3ToGeo(h3Address: Swift::String) -> (NodleSDK::NodleLat, NodleSDK::NodleLng)
+  func h3ToGeoBoundary(h3: Swift::Int64) -> Swift::Array<(NodleSDK::NodleLat, NodleSDK::NodleLng)>
+  func h3ToGeoBoundary(h3Address: Swift::String) -> Swift::Array<(NodleSDK::NodleLat, NodleSDK::NodleLng)>
+  func kRing(h3Address: Swift::String, k: Swift::Int) -> Swift::Array<Swift::String?>?
+  func kRing(h3Index: Swift::Int64, k: Swift::Int) -> Swift::Array<Swift::Int64>
+  func h3Distance(a: Swift::String, b: Swift::String) -> Swift::Int
+  func h3Distance(a: Swift::Int64, b: Swift::Int64) -> Swift::Int
+  func h3Line(startAddress: Swift::String, endAddress: Swift::String) -> Swift::Array<Swift::String?>?
+  func h3Line(start: Swift::Int64, end: Swift::Int64) -> Swift::Array<Swift::Int64>
+  func h3GetResolution(h3Address: Swift::String) -> Swift::Int
+  func h3GetResolution(h3: Swift::Int64) -> Swift::Int
+  func h3ToString(index: Swift::Int64) -> Swift::String?
+  func stringToH3(h3Address: Swift::String) -> Swift::Int64
+  func numHexagons(res: Swift::Int) -> Swift::Int64
 }
-public enum NodleEventType : Swift.Int {
+public enum NodleEventType : Swift::Int {
   case BlePayloadEvent
   case BleStartSearching
   case BleStopSearching
   case BeaconPayloadEvent
   case BeaconStartSeaching
   case BeaconStopSearching
-  public init?(rawValue: Swift.Int)
-  public typealias RawValue = Swift.Int
-  public var rawValue: Swift.Int {
+  public init?(rawValue: Swift::Int)
+  public typealias RawValue = Swift::Int
+  public var rawValue: Swift::Int {
     get
   }
 }
-@_hasMissingDesignatedInitializers public class Nodle : NodleSDK.NodleDispatcher {
-  public static let sharedInstance: NodleSDK.Nodle
+@_hasMissingDesignatedInitializers public class Nodle : NodleSDK::NodleDispatcher {
+  public static let sharedInstance: NodleSDK::Nodle
   @objc deinit
 }
 @_hasMissingDesignatedInitializers public class NodleBeaconEvent {
-  public var type: NodleSDK.NodleEventType
+  public var type: NodleSDK::NodleEventType
   @objc deinit
 }
-extension Foundation.UUID {
-  public func toUInt8Array() -> [Swift.UInt8]
+extension Foundation::UUID {
+  public func toUInt8Array() -> [Swift::UInt8]
 }
-extension Swift.Array where Element : Swift.Hashable {
+extension Swift::Array where Element : Swift::Hashable {
   public func uniqued() -> [Element]
 }
-extension Swift.Sequence where Self.Element : Swift.Hashable {
-  public func contains(_ elements: [Self.Element]) -> Swift.Bool
+extension Swift::Sequence where Self.Element : Swift::Hashable {
+  public func contains(_ elements: [Self.Element]) -> Swift::Bool
 }
-public enum SdkMetricType : Swift.Int, Swift.CustomStringConvertible {
+public enum SdkMetricType : Swift::Int, Swift::CustomStringConvertible {
   case BleScanCount
   case DtnTxCount
   case DtnRxCount
@@ -260,26 +723,34 @@ public enum SdkMetricType : Swift.Int, Swift.CustomStringConvertible {
   case DeveloperMode
   case BuildType
   case MetricUnknown
-  public var description: Swift.String {
+  public var description: Swift::String {
     get
   }
-  public init?(rawValue: Swift.Int)
-  public typealias RawValue = Swift.Int
-  public var rawValue: Swift.Int {
+  public init?(rawValue: Swift::Int)
+  public typealias RawValue = Swift::Int
+  public var rawValue: Swift::Int {
     get
   }
 }
-extension NodleSDK.NodleBluetoothEvent : NodleSDK.NodleEvent {}
-extension NodleSDK.NodleBeaconRecord : NodleSDK.NodleEvent {}
-extension NodleSDK.NodleBluetoothRecord : NodleSDK.NodleEvent {}
-extension NodleSDK.H3AreaUnit : Swift.Equatable {}
-extension NodleSDK.H3AreaUnit : Swift.Hashable {}
-extension NodleSDK.H3LengthUnit : Swift.Equatable {}
-extension NodleSDK.H3LengthUnit : Swift.Hashable {}
-extension NodleSDK.NodleEventType : Swift.Equatable {}
-extension NodleSDK.NodleEventType : Swift.Hashable {}
-extension NodleSDK.NodleEventType : Swift.RawRepresentable {}
-extension NodleSDK.NodleBeaconEvent : NodleSDK.NodleEvent {}
-extension NodleSDK.SdkMetricType : Swift.Equatable {}
-extension NodleSDK.SdkMetricType : Swift.Hashable {}
-extension NodleSDK.SdkMetricType : Swift.RawRepresentable {}
+extension NodleSDK::ConsentState : Swift::Hashable {}
+extension NodleSDK::ConsentEvent : Swift::Hashable {}
+extension NodleSDK::DisclosureMode : Swift::Equatable {}
+extension NodleSDK::DisclosureMode : Swift::Hashable {}
+extension NodleSDK::EnvelopeType : Swift::Equatable {}
+extension NodleSDK::EnvelopeType : Swift::Hashable {}
+extension NodleSDK::EnvelopeType : Swift::RawRepresentable {}
+extension NodleSDK::PutOutcome : Swift::Hashable {}
+extension NodleSDK::NodleBluetoothEvent : NodleSDK::NodleEvent {}
+extension NodleSDK::NodleBeaconRecord : NodleSDK::NodleEvent {}
+extension NodleSDK::NodleBluetoothRecord : NodleSDK::NodleEvent {}
+extension NodleSDK::H3AreaUnit : Swift::Equatable {}
+extension NodleSDK::H3AreaUnit : Swift::Hashable {}
+extension NodleSDK::H3LengthUnit : Swift::Equatable {}
+extension NodleSDK::H3LengthUnit : Swift::Hashable {}
+extension NodleSDK::NodleEventType : Swift::Equatable {}
+extension NodleSDK::NodleEventType : Swift::Hashable {}
+extension NodleSDK::NodleEventType : Swift::RawRepresentable {}
+extension NodleSDK::NodleBeaconEvent : NodleSDK::NodleEvent {}
+extension NodleSDK::SdkMetricType : Swift::Equatable {}
+extension NodleSDK::SdkMetricType : Swift::Hashable {}
+extension NodleSDK::SdkMetricType : Swift::RawRepresentable {}

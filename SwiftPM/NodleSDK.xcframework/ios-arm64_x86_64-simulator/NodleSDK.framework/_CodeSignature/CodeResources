@@ -6,7 +6,7 @@
 	<dict>
 		<key>Headers/NodleSDK-Swift.h</key>
 		<data>
-		BpVxZ36NJcW+aQ7tpK3/rAEnf7k=
+		TwULVKjB8HILhMy5O1Hje3wZpjg=
 		</data>
 		<key>Headers/NodleSDK.h</key>
 		<data>
@@ -14,47 +14,47 @@
 		</data>
 		<key>Info.plist</key>
 		<data>
-		uBHOsForpcjdC3uCSPo+znrHkoM=
+		MBrc8rEWXiBQ6U4rxr1XYBNfG7A=
 		</data>
 		<key>Modules/NodleSDK.swiftmodule/arm64-apple-ios-simulator.abi.json</key>
 		<data>
-		OtIpph/gFOrXGz/AWQ8OiqI87Ng=
+		+jo0+LIAzQts0Dv2IddrxON2VuY=
 		</data>
 		<key>Modules/NodleSDK.swiftmodule/arm64-apple-ios-simulator.private.swiftinterface</key>
 		<data>
-		AVS5vSWzGFwIlKcNIRTq7bwBBN4=
+		kjpHVt4ADTwJeNnK27w1dTKExck=
 		</data>
 		<key>Modules/NodleSDK.swiftmodule/arm64-apple-ios-simulator.swiftdoc</key>
 		<data>
-		TYU0xgx+2wMwF9w/8QZk0RREioY=
+		jWGulWETnizZSRzHSpkvQ4I2phQ=
 		</data>
 		<key>Modules/NodleSDK.swiftmodule/arm64-apple-ios-simulator.swiftinterface</key>
 		<data>
-		AVS5vSWzGFwIlKcNIRTq7bwBBN4=
+		kjpHVt4ADTwJeNnK27w1dTKExck=
 		</data>
 		<key>Modules/NodleSDK.swiftmodule/arm64-apple-ios-simulator.swiftmodule</key>
 		<data>
-		5rrSJ6s2w+ZzCTe12jJ1Fle62to=
+		7KnGxzdGNxZyNi2FjKVKna7tX2M=
 		</data>
 		<key>Modules/NodleSDK.swiftmodule/x86_64-apple-ios-simulator.abi.json</key>
 		<data>
-		OtIpph/gFOrXGz/AWQ8OiqI87Ng=
+		+jo0+LIAzQts0Dv2IddrxON2VuY=
 		</data>
 		<key>Modules/NodleSDK.swiftmodule/x86_64-apple-ios-simulator.private.swiftinterface</key>
 		<data>
-		+WVu9dtXYRr1UbUNpGRLV1ucMp8=
+		kJrzFcEVPPb+T8gyuCUNN9R4lHw=
 		</data>
 		<key>Modules/NodleSDK.swiftmodule/x86_64-apple-ios-simulator.swiftdoc</key>
 		<data>
-		+a981SklPKozRyp8uO448IFOMio=
+		qY1KbzrYy+cApEGiznbbg4Pj4Oc=
 		</data>
 		<key>Modules/NodleSDK.swiftmodule/x86_64-apple-ios-simulator.swiftinterface</key>
 		<data>
-		+WVu9dtXYRr1UbUNpGRLV1ucMp8=
+		kJrzFcEVPPb+T8gyuCUNN9R4lHw=
 		</data>
 		<key>Modules/NodleSDK.swiftmodule/x86_64-apple-ios-simulator.swiftmodule</key>
 		<data>
-		3Pp4zIxzwg2KkzIB3DCrEkYXIuA=
+		fna2BgJdbIW1WlUO6wjjZaEOYQM=
 		</data>
 		<key>Modules/module.modulemap</key>
 		<data>
@@ -75,7 +75,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			HnxnNc9HXMzR1R7uJHFBFQ1eJIcgzslYJe3B4KyZ3Ug=
+			c5bv9exIZKLuEA+n5cHFstpYFN+xJEvcKXKup/pGxgQ=
 			</data>
 		</dict>
 		<key>Headers/NodleSDK.h</key>
@@ -89,70 +89,70 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			miK4Gv4GrnnOztSzAmEwgr4gq5ZvH7UrhsBUCTRwqMg=
+			swPiezWMtpVzBuwutxcB+OKHrjbgWWJCCg+9PLlrCqw=
 			</data>
 		</dict>
 		<key>Modules/NodleSDK.swiftmodule/arm64-apple-ios-simulator.private.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			tZk/KvEQXUSRwWJCSLtoe7u40fCNSpFYNsXtJH2MI6Y=
+			jzkujhWGqWzDy/a23xKcNkHoyuW7NZNOVGwqylnzX+M=
 			</data>
 		</dict>
 		<key>Modules/NodleSDK.swiftmodule/arm64-apple-ios-simulator.swiftdoc</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			VcmtugkHK1urSAqyzKT9MeVj6GNqwp9dOJkXISkWgQY=
+			da455gwG4Q79RLwlf6l7m9Bq+R+OGWtAFcnrMPHLykQ=
 			</data>
 		</dict>
 		<key>Modules/NodleSDK.swiftmodule/arm64-apple-ios-simulator.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			tZk/KvEQXUSRwWJCSLtoe7u40fCNSpFYNsXtJH2MI6Y=
+			jzkujhWGqWzDy/a23xKcNkHoyuW7NZNOVGwqylnzX+M=
 			</data>
 		</dict>
 		<key>Modules/NodleSDK.swiftmodule/arm64-apple-ios-simulator.swiftmodule</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			1TVnu1NdG8H+WLS+5TAYzYVw2L4t5EyUVhHbzilQkgo=
+			TM3+hxf4MPmpTD+8kVSU1OwP8AYrxtHoja9+dVrieRk=
 			</data>
 		</dict>
 		<key>Modules/NodleSDK.swiftmodule/x86_64-apple-ios-simulator.abi.json</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			miK4Gv4GrnnOztSzAmEwgr4gq5ZvH7UrhsBUCTRwqMg=
+			swPiezWMtpVzBuwutxcB+OKHrjbgWWJCCg+9PLlrCqw=
 			</data>
 		</dict>
 		<key>Modules/NodleSDK.swiftmodule/x86_64-apple-ios-simulator.private.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			2Eu/BRvdqsPDQq4L8W80e6XdONPudjDa4lelMRgEntc=
+			wUWPBQ2J613ALc8kG4MEPyzShxkgFdvAmEz/8Bg1cJw=
 			</data>
 		</dict>
 		<key>Modules/NodleSDK.swiftmodule/x86_64-apple-ios-simulator.swiftdoc</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			ooWq120bsQcm5xpptAUmosAoZJ03opEALRG0hwkFZe8=
+			F7mN41xp9BoI2MiRi7BpXvqbzGnntfUHKPpJHGfFp8M=
 			</data>
 		</dict>
 		<key>Modules/NodleSDK.swiftmodule/x86_64-apple-ios-simulator.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			2Eu/BRvdqsPDQq4L8W80e6XdONPudjDa4lelMRgEntc=
+			wUWPBQ2J613ALc8kG4MEPyzShxkgFdvAmEz/8Bg1cJw=
 			</data>
 		</dict>
 		<key>Modules/NodleSDK.swiftmodule/x86_64-apple-ios-simulator.swiftmodule</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			wWHgj/UDEutmJ9zoKGIgmeg1zh6vkhCg+hUM0PSZq54=
+			GnNV2hXXUguaGI3Xl2t/YBFVBj2hTmciLgSxolHEurY=
 			</data>
 		</dict>
 		<key>Modules/module.modulemap</key>
